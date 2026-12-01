@@ -19,6 +19,8 @@ from traveltimepy.requests.transportation import (
     Driving,
     DrivingPublicTransport,
     DrivingTrain,
+    ExcludeRoads,
+    Ferry,
     IncludeRoads,
     PublicTransport,
 )
@@ -179,6 +181,71 @@ def test_departures_with_include_roads_sync(client: Client, locations):
         arrival_searches=[],
     )
     assert len(response.results) == 1
+
+
+@pytest.mark.asyncio
+async def test_departures_with_exclude_roads(async_client: AsyncClient, locations):
+    response = await async_client.time_filter(
+        locations=locations,
+        departure_searches=[
+            TimeFilterDepartureSearch(
+                id="London center",
+                departure_location_id="London center",
+                arrival_location_ids=["Hyde Park", "ZSL London Zoo"],
+                departure_time=datetime.now(),
+                transportation=Driving(exclude_roads=[ExcludeRoads.TOLL]),
+                travel_time=1800,
+                properties=[Property.TRAVEL_TIME],
+            ),
+        ],
+        arrival_searches=[],
+    )
+    assert len(response.results) == 1
+
+
+def test_departures_with_exclude_roads_sync(client: Client, locations):
+    response = client.time_filter(
+        locations=locations,
+        departure_searches=[
+            TimeFilterDepartureSearch(
+                id="London center",
+                departure_location_id="London center",
+                arrival_location_ids=["Hyde Park", "ZSL London Zoo"],
+                departure_time=datetime.now(),
+                transportation=Driving(exclude_roads=[ExcludeRoads.TOLL]),
+                travel_time=1800,
+                properties=[Property.TRAVEL_TIME],
+            ),
+        ],
+        arrival_searches=[],
+    )
+    assert len(response.results) == 1
+
+
+def test_departures_driving_ferry_with_exclude_roads_sync(client: Client, locations):
+    response = client.time_filter(
+        locations=locations,
+        departure_searches=[
+            TimeFilterDepartureSearch(
+                id="London center",
+                departure_location_id="London center",
+                arrival_location_ids=["Hyde Park", "ZSL London Zoo"],
+                departure_time=datetime.now(),
+                transportation=Ferry(
+                    type="driving+ferry", exclude_roads=[ExcludeRoads.TOLL]
+                ),
+                travel_time=1800,
+                properties=[Property.TRAVEL_TIME],
+            ),
+        ],
+        arrival_searches=[],
+    )
+    assert len(response.results) == 1
+
+
+def test_exclude_roads_rejected_without_driving_ferry():
+    with pytest.raises(ValueError):
+        Ferry(type="ferry", exclude_roads=[ExcludeRoads.TOLL])
 
 
 def test_departures_driving_train_with_boarding_time_sync(client: Client, locations):

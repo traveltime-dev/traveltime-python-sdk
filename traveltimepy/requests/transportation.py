@@ -27,11 +27,24 @@ class IncludeRoads(str, Enum):
     RESTRICTED = "restricted"
 
 
+class ExcludeRoads(str, Enum):
+    """Road types to avoid when executing a search.
+
+    By default all of these roads are used.
+
+    Attributes:
+        TOLL: Roads that charge a toll.
+    """
+
+    TOLL = "toll"
+
+
 class Driving(BaseModel):
     type: Literal["driving"] = "driving"
     disable_border_crossing: Optional[bool] = None
     traffic_model: Optional[DrivingTrafficModel] = None
     include_roads: Optional[List[IncludeRoads]] = None
+    exclude_roads: Optional[List[ExcludeRoads]] = None
 
 
 class Walking(BaseModel):
@@ -47,6 +60,7 @@ class Ferry(BaseModel):
     boarding_time: Optional[int] = None
     traffic_model: Optional[DrivingTrafficModel] = None
     include_roads: Optional[List[IncludeRoads]] = None
+    exclude_roads: Optional[List[ExcludeRoads]] = None
 
     @model_validator(mode="after")
     def check_traffic_model(self):
@@ -61,6 +75,14 @@ class Ferry(BaseModel):
         if self.type != "driving+ferry" and self.include_roads:
             raise ValueError(
                 '"include_roads" cannot be specified when type is not "driving+ferry"'
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_exclude_roads(self):
+        if self.type != "driving+ferry" and self.exclude_roads:
+            raise ValueError(
+                '"exclude_roads" cannot be specified when type is not "driving+ferry"'
             )
         return self
 
