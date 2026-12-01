@@ -6,6 +6,7 @@ from traveltimepy.async_client import AsyncClient
 from traveltimepy.client import Client
 from traveltimepy.requests.common import (
     Coordinates,
+    DrivingTrafficModel,
     GeohashCentroid,
     H3Centroid,
     Location,
@@ -243,9 +244,25 @@ def test_departures_driving_ferry_with_exclude_roads_sync(client: Client, locati
     assert len(response.results) == 1
 
 
-def test_exclude_roads_rejected_without_driving_ferry():
-    with pytest.raises(ValueError):
-        Ferry(type="ferry", exclude_roads=[ExcludeRoads.TOLL])
+def test_exclude_roads_sent_for_driving_and_driving_ferry():
+    for transportation in [
+        Driving(exclude_roads=[ExcludeRoads.TOLL]),
+        Ferry(type="driving+ferry", exclude_roads=[ExcludeRoads.TOLL]),
+    ]:
+        assert transportation.model_dump(mode="json")["exclude_roads"] == ["toll"]
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("traffic_model", DrivingTrafficModel.BALANCED),
+        ("include_roads", [IncludeRoads.TRACK]),
+        ("exclude_roads", [ExcludeRoads.TOLL]),
+    ],
+)
+def test_driving_fields_rejected_without_driving_ferry(field, value):
+    with pytest.raises(ValueError, match=f'"{field}"'):
+        Ferry(type="ferry", **{field: value})
 
 
 def test_departures_driving_train_with_boarding_time_sync(client: Client, locations):
