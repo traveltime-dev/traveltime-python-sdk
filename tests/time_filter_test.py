@@ -6,6 +6,7 @@ from traveltimepy.async_client import AsyncClient
 from traveltimepy.client import Client
 from traveltimepy.requests.common import (
     Coordinates,
+    DrivingTrafficModel,
     GeohashCentroid,
     H3Centroid,
     Location,
@@ -19,6 +20,8 @@ from traveltimepy.requests.transportation import (
     Driving,
     DrivingPublicTransport,
     DrivingTrain,
+    ExcludeRoads,
+    Ferry,
     IncludeRoads,
     PublicTransport,
 )
@@ -179,6 +182,87 @@ def test_departures_with_include_roads_sync(client: Client, locations):
         arrival_searches=[],
     )
     assert len(response.results) == 1
+
+
+@pytest.mark.asyncio
+async def test_departures_with_exclude_roads(async_client: AsyncClient, locations):
+    response = await async_client.time_filter(
+        locations=locations,
+        departure_searches=[
+            TimeFilterDepartureSearch(
+                id="London center",
+                departure_location_id="London center",
+                arrival_location_ids=["Hyde Park", "ZSL London Zoo"],
+                departure_time=datetime.now(),
+                transportation=Driving(exclude_roads=[ExcludeRoads.TOLL]),
+                travel_time=1800,
+                properties=[Property.TRAVEL_TIME],
+            ),
+        ],
+        arrival_searches=[],
+    )
+    assert len(response.results) == 1
+
+
+def test_departures_with_exclude_roads_sync(client: Client, locations):
+    response = client.time_filter(
+        locations=locations,
+        departure_searches=[
+            TimeFilterDepartureSearch(
+                id="London center",
+                departure_location_id="London center",
+                arrival_location_ids=["Hyde Park", "ZSL London Zoo"],
+                departure_time=datetime.now(),
+                transportation=Driving(exclude_roads=[ExcludeRoads.TOLL]),
+                travel_time=1800,
+                properties=[Property.TRAVEL_TIME],
+            ),
+        ],
+        arrival_searches=[],
+    )
+    assert len(response.results) == 1
+
+
+def test_departures_driving_ferry_with_exclude_roads_sync(client: Client, locations):
+    response = client.time_filter(
+        locations=locations,
+        departure_searches=[
+            TimeFilterDepartureSearch(
+                id="London center",
+                departure_location_id="London center",
+                arrival_location_ids=["Hyde Park", "ZSL London Zoo"],
+                departure_time=datetime.now(),
+                transportation=Ferry(
+                    type="driving+ferry", exclude_roads=[ExcludeRoads.TOLL]
+                ),
+                travel_time=1800,
+                properties=[Property.TRAVEL_TIME],
+            ),
+        ],
+        arrival_searches=[],
+    )
+    assert len(response.results) == 1
+
+
+def test_exclude_roads_sent_for_driving_and_driving_ferry():
+    for transportation in [
+        Driving(exclude_roads=[ExcludeRoads.TOLL]),
+        Ferry(type="driving+ferry", exclude_roads=[ExcludeRoads.TOLL]),
+    ]:
+        assert transportation.model_dump(mode="json")["exclude_roads"] == ["toll"]
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("traffic_model", DrivingTrafficModel.BALANCED),
+        ("include_roads", [IncludeRoads.TRACK]),
+        ("exclude_roads", [ExcludeRoads.TOLL]),
+    ],
+)
+def test_driving_fields_rejected_without_driving_ferry(field, value):
+    with pytest.raises(ValueError, match=f'"{field}"'):
+        Ferry(type="ferry", **{field: value})
 
 
 def test_departures_driving_train_with_boarding_time_sync(client: Client, locations):
