@@ -63,27 +63,13 @@ class Ferry(BaseModel):
     exclude_roads: Optional[List[ExcludeRoads]] = None
 
     @model_validator(mode="after")
-    def check_traffic_model(self):
-        if self.type != "driving+ferry" and self.traffic_model:
-            raise ValueError(
-                '"traffic_model" cannot be specified when type is not "driving+ferry"'
-            )
-        return self
-
-    @model_validator(mode="after")
-    def check_include_roads(self):
-        if self.type != "driving+ferry" and self.include_roads:
-            raise ValueError(
-                '"include_roads" cannot be specified when type is not "driving+ferry"'
-            )
-        return self
-
-    @model_validator(mode="after")
-    def check_exclude_roads(self):
-        if self.type != "driving+ferry" and self.exclude_roads:
-            raise ValueError(
-                '"exclude_roads" cannot be specified when type is not "driving+ferry"'
-            )
+    def check_driving_ferry_fields(self):
+        if self.type != "driving+ferry":
+            for field in ("traffic_model", "include_roads", "exclude_roads"):
+                if getattr(self, field):
+                    raise ValueError(
+                        f'"{field}" cannot be specified when type is not "driving+ferry"'
+                    )
         return self
 
 
