@@ -28,7 +28,7 @@ class IncludeRoads(str, Enum):
 
 
 class ExcludeRoads(str, Enum):
-    """Road types to avoid when executing a search.
+    """Road types to exclude when executing a search.
 
     By default all of these roads are used.
 
