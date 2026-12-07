@@ -1,9 +1,10 @@
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Callable, Optional, Dict, TypeVar, Type, List, Union, cast
+from typing import Any, Callable, Optional, Dict, TypeVar, Type, List, Union, cast
 
 import requests
 from pydantic import BaseModel, ValidationError
+from requests.adapters import HTTPAdapter
 from requests.auth import HTTPBasicAuth
 from requests_ratelimiter import LimiterSession
 
@@ -15,6 +16,7 @@ from traveltimepy.base_client import (
     parse_geohash_proto_response,
     parse_h3_proto_response,
     parse_time_filter_proto_response,
+    system_trust_context,
 )
 from traveltimepy.errors import (
     TravelTimeError,
@@ -37,6 +39,15 @@ from traveltimepy.responses.geohash_fast_proto import GeohashFastProtoResponse
 from traveltimepy.responses.h3_fast_proto import H3FastProtoResponse
 
 T = TypeVar("T", bound=BaseModel)
+
+
+class _SystemTrustAdapter(HTTPAdapter):
+    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
+        self._ssl_context = system_trust_context()
+        super().init_poolmanager(*args, ssl_context=self._ssl_context, **kwargs)
+
+    def proxy_manager_for(self, *args: Any, **kwargs: Any) -> Any:
+        return super().proxy_manager_for(*args, ssl_context=self._ssl_context, **kwargs)
 
 
 class SyncBaseClient(BaseClient):
@@ -108,6 +119,8 @@ class SyncBaseClient(BaseClient):
             limit_statuses=[],
             per_host=True,
         )
+        if self.use_ssl:
+            session.mount("https://", _SystemTrustAdapter())
 
         return session
 

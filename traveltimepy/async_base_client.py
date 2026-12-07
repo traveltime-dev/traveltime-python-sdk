@@ -15,6 +15,7 @@ from traveltimepy.base_client import (
     parse_geohash_proto_response,
     parse_h3_proto_response,
     parse_time_filter_proto_response,
+    system_trust_context,
 )
 from traveltimepy.errors import (
     TravelTimeError,
@@ -103,7 +104,9 @@ class AsyncBaseClient(BaseClient):
         if self._session is None:
             self._session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=self.timeout),
-                connector=TCPConnector(ssl=self.use_ssl),
+                connector=TCPConnector(
+                    ssl=(system_trust_context() if self.use_ssl else False)
+                ),
             )
         elif self._session.closed:
             raise RuntimeError("Session is closed")

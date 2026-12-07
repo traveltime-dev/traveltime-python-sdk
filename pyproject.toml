@@ -10,7 +10,7 @@ readme = { file = "README.md", content-type = "text/markdown" }
 keywords = ["traveltimepy", "api", "maps"]
 license = { text = "MIT" }
 authors = [{ name = "TravelTime" }]
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 dependencies = [
 	"pydantic",
 	"geojson-pydantic>=1.0.1",
@@ -18,16 +18,17 @@ dependencies = [
 	"aiohttp",
 	"aiolimiter",
 	"tenacity",
-	"requests",
+	"requests>=2.32.3",
 	"requests-ratelimiter",
+	"truststore>=0.10.5",
 ]
 classifiers = [
 	"Programming Language :: Python :: 3",
-	"Programming Language :: Python :: 3.10",
 	"Programming Language :: Python :: 3.11",
 	"Programming Language :: Python :: 3.12",
 	"Programming Language :: Python :: 3.13",
 	"Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: 3.15",
 	"License :: OSI Approved :: MIT License",
 ]
 
@@ -45,6 +46,7 @@ test = [
 	"black",
 	"types-shapely",
 	"docformatter",
+	"trustme",
 ]
 
 [tool.setuptools]
