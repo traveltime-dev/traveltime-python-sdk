@@ -67,6 +67,7 @@ def _running(server: ThreadingHTTPServer) -> Iterator[str]:
 def _https_server(issuer: trustme.CA) -> Iterator[str]:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _EmptyMapInfo)
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     issuer.issue_cert("127.0.0.1").configure_cert(context)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     with _running(server) as host:
