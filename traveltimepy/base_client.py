@@ -1,6 +1,8 @@
+import ssl
 from importlib.metadata import version, PackageNotFoundError
 from typing import Any, Callable, Dict, Mapping, Tuple, Type, TypeVar, Union, cast
 
+import truststore
 from tenacity import (
     RetryCallState,
     RetryError,
@@ -100,6 +102,13 @@ def _raise_exhausted(retry_state: RetryCallState) -> None:
     if error is None or isinstance(error, TravelTimeServerError):
         raise RetryError(retry_state.outcome)
     raise error
+
+
+def system_trust_context() -> ssl.SSLContext:
+    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    # Accept a trusted intermediate CA as anchor, like Python 3.13+ defaults do.
+    context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
+    return context
 
 
 class BaseClient:
